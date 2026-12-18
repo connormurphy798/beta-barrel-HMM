@@ -11,7 +11,7 @@
 ## 18Dec2026 (Fri)
 - Revised prose in README "Pipeline" section
     - Reviewed Mermaid diagram
-- Raised TODOs 5 and 6 re: lipid exposure annotation ambiguity and 
+- Raised TODOs 5 (lipid exposure annotation ambiguity) and 6 (how to use clustering to eliminate homology leakage) 
 
 ## 16Dec2026 (Wed)
 - Designed initial steps of analysis pipeline:
