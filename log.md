@@ -1,11 +1,17 @@
 ## TODO
 
-| Date added | Item | Notes |
-| - | - | - |
-| 16Dec2026 | Review diagram + prose describing pipeline steps 1–3 | Claude created a Mermaid diagram and summarized our conversations in paragraph form. I've started editing the prose for wording and conciseness, but further edits are necessary. The Mermaid diagram is also a draft that has yet to be reviewed. |
-| 16Dec2026 | Verify Claude claims about dataset | Claude made several claims about the beta-barrel proteins available from OPM, specifically about lipid exposure and boundary sensitivity (calculations to verify, needs verification) and under "Dataset scope" (directly from OPM API, very likely correct but the numbers need a trail). Code needs to be incorporated either into the pipeline itself or in separate notebooks to verify these before they're stated as fact in the `README`. |
-| 16Dec2026 | Signal peptide mismatch | DeepTMHMM and PRED-TMBB2 take full-length sequences with signal peptide; OPM excludes the signal peptide. Determine what to do about this. |
-| 16Dec2026 | Benchmark contamination | Determine overlap between test set and training sets for published predictors. |
+| No. | Date added | Item | Notes |
+| - | - | - | - |
+| 2 | 16Dec2026 | Verify Claude claims about dataset | Claude made several claims about the beta-barrel proteins available from OPM, specifically about lipid exposure and boundary sensitivity (calculations to verify, needs verification) and under "Dataset scope" (directly from OPM API, very likely correct but the numbers need a trail). Code needs to be incorporated either into the pipeline itself or in separate notebooks to verify these before they're stated as fact in the `README`. |
+| 3 | 16Dec2026 | Signal peptide mismatch | DeepTMHMM and PRED-TMBB2 take full-length sequences with signal peptide; OPM excludes the signal peptide. Determine what to do about this. |
+| 4 | 16Dec2026 | Benchmark contamination | Determine overlap between test set and training sets for published predictors. |
+| 5 | 18Dec2026 | Lipid exposure ambiguity | The pipeline step on annotation of lipid exposure for membrane residues specifies that a residue is to be annotated either lipid- or protein-exposed. However, there will almost certainly be residues labeled transmembrane on account of belonging to a transmembrane beta-strand that are nonetheless solvent-exposed (that is, they "peek" beyond the membrane). It remains to be decided how these residues will be annotated. The obvious options are (1) treat them as transmembrane regardless and annotate them as lipid- or protein-exposed accordingly, which is somewhat distasteful because they cannot be truly lipid-exposed if they're beyond the membrane, (2) label them solvent- or protein-exposed, which is more truthful but has the same problem of arbitrariness that motivated the [transmembrane labeling decision](#16dec2026-wed), or (3) fully exclude such residues from analyses of lipid exposure. |
+| 6 | 18Dec2026 | Avoiding homology leakage via clustering | For sequence clustering to eliminate leakage due to homology, what exactly will the approach to eliminating leakage based on the clustering be? Is each cluster assigned to a single cross-validation fold (as the pipeline currently describes), or is each cluster reduced to one representative sequence? For training [PRED-TMBB2](https://academic.oup.com/bioinformatics/article/32/17/i665/2450774#394414178) (see "Training and testing set") and [BOCTOPUS2](https://academic.oup.com/bioinformatics/article/32/10/1571/1743245#394386387), for example, they fully removed homologs from their training sets. However, it's possible that doing so is unnecessary as long as all homologs make it into the same fold. Also possible is that allowing the model to see several similar but non-identical sequences in training could help improve accuracy and reduce overfitting by giving more information about within what bounds sequence variation is tolerated (i.e. leads to the same topology), but I would need to think about that more. |
+
+## 18Dec2026 (Fri)
+- Revised prose in README "Pipeline" section
+    - Reviewed Mermaid diagram
+- Raised TODOs 5 and 6 re: lipid exposure annotation ambiguity and 
 
 ## 16Dec2026 (Wed)
 - Designed initial steps of analysis pipeline:
@@ -37,3 +43,9 @@
 
 ## 14Dec2026 (Mon)
 - Literature review on PRED-TMBB, BOCTOPUS, beta-barrel structural biology. 
+
+## Completed TODOs
+
+| No. | Date raised | Date resolved | Item | Description |
+| - | - | - | - | - |
+| 1 | 16Dec2026 | 18Dec2026 | Review diagram + prose describing pipeline steps 1–3 | Claude created a Mermaid diagram and summarized our conversations in paragraph form. I've started editing the prose for wording and conciseness, but further edits are necessary. The Mermaid diagram is also a draft that has yet to be reviewed. |
