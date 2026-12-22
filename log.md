@@ -1,4 +1,4 @@
-## TODO
+# TODO
 
 | No. | Date added | Item | Notes |
 | - | - | - | - |
@@ -11,7 +11,10 @@
 | 9 | 22Dec2026 | Exposure annotation cutoffs | Determining the environment of TM residues has been operationalized as a decision rule described in `README.md`. The precise cutoffs for those values (minimum accessibility, half-thickness offset, direction) need to be decided. |
 | 10 | 22Dec2026 | Parity in TM strands as related to direction | TM beta strands have, in theory, one degree of freedom per strand rather than one per residue. Assessing direction could be done on a per-strand basis instead. Decide whether to try this. | 
 
+# Week 2
+
 ## 22Dec2026 (Tue)
+- Reorganized documentation to separate design content of `README.md` into several files in `docs/`: `dataset.md`, `pipeline.md`, and `references.md`
 - Resolved TODO 5 on ambiguity re: annotation of lipid exposure for TM residues:
     - Of the options given, went with a version of (2)
     - Storing solvent accessibility per residue both with and without other chains present
@@ -24,6 +27,8 @@
 - Changed pipeline:
     - new `sanitize_structure` rule for removing irrelevant (e.g. non protein) atoms
     - `assign_ss` moved downstream of `extract_chains` to reflect running DSSP per-chain
+
+# Week 1
 
 ## 18Dec2026 (Fri)
 - Revised prose in README "Pipeline" section
@@ -61,7 +66,7 @@
 ## 14Dec2026 (Mon)
 - Literature review on PRED-TMBB, BOCTOPUS, beta-barrel structural biology. 
 
-## Completed TODOs
+# Completed TODOs
 
 | No. | Date raised | Date resolved | Item | Description |
 | - | - | - | - | - |
