@@ -70,16 +70,27 @@ flowchart TD
     end
 
     subgraph S2["2. Label"]
+        R0["rule sanitize_structure<br/>strip DUM, solvent, auxiliary chains<br/>keep REMARK half-thickness"]
+        F0(["data/processed/clean/{pdbid}.pdb<br/>assembly scope"])
         R3["rule extract_chains<br/>split chains, drop duplicates"]
-        R4["rule assign_ss<br/>envs/dssp.yaml"]
+        F3(["data/processed/chains/{pdbid}_{chain}.pdb<br/>chain scope"])
+        R4["rule assign_ss<br/>one job per scope<br/>envs/dssp.yaml"]
+        F4C(["{pdbid}_{chain}.dssp<br/>strand, accessibility in isolation"])
+        F4A(["{pdbid}.dssp<br/>accessibility in assembly"])
         R5["rule label_residues<br/>strand and membrane crossing"]
         R6["rule infer_gaps<br/>guarded, marks provenance"]
         R7["rule validate_topology<br/>per-chain traversals, plug detection"]
-        R10["rule lipid_exposure<br/>lipid vs protein contact"]
+        R10["rule lipid_exposure<br/>depth, accessibility, direction"]
         R11["rule build_dataset"]
         F6(["data/processed/dataset.tsv<br/>label, provenance, exposure, z-only label"])
-        R3 --> R5
-        R4 --> R5
+        R0 --> F0 --> R3 --> F3
+        F3 --> R4 --> F4C
+        F0 --> R4 --> F4A
+        F3 --> R5
+        F4C --> R5
+        F3 --> R10
+        F4C --> R10
+        F4A --> R10
         R5 --> R6 --> R7 --> R11 --> F6
         R10 --> R11
     end
@@ -93,12 +104,11 @@ flowchart TD
 
     SNAP --> R1
     CFG --> R1
-    F2 --> R3
-    F2 --> R4
-    F2 --> R10
+    F2 --> R0
     F6 --> R8
     F6 --> R9
     F9 -.-> NEXT(["train, evaluate (TODO)"])
+    CFG -.-> R0
     CFG -.-> R5
     CFG -.-> R8
     CFG -.-> R9
@@ -135,6 +145,8 @@ crossing. A gap flanked on both sides by residues in the same compartment is the
 a loop in that compartment, and its label is determined by topology. Inference is
 applied only for unresolved regions with matching flanking compartments and a strand count
 consistent with the expected barrel. No inference is performed for unanchored terminal tails.
+Every residue carries a provenance flag recording whether its label was observed or
+inferred. Inferred labels are training data only and are excluded from evaluation.
 
 `validate_topology` is where incomplete barrels are rejected. It counts how many times
 each individual chain traverses the bilayer, determined from the coordinates as opposed to
@@ -143,17 +155,83 @@ barrel size is to be set in `config/config.yaml` at 8 in accordance with the siz
 known transmembrane β-barrels. `validate_topology` does not check parity; odd-stranded barrels
 (e.g. all mitochondrial mitochondrial β-barrels in the dataset) are allowed.
 
-`lipid_exposure` annotates each membrane residue according to whether its side chain
-contacts lipid or a neighbouring protein chain. Outer-wall residues at an oligomeric
-interface sit in a different environment from those facing the bilayer, and
-their composition differs: in OmpC, about a third of the outward-facing membrane
-surface is trimer interface, and it is measurably less hydrophobic than the
-lipid-facing remainder (though it is still hydrophobic rather than polar). Proteins are not
-filtered based on lipid exposure; instead, the effect of lipid versus protein contact on
-emission parameters will be assessed using this data.
+`lipid_exposure` annotates the structural environment of each residue. OPM coordinate files
+don't contain the bilayer, only the `DUM` atoms marking its boundaries, so lipid contact cannot
+be measured directly. `lipid_exposure` instead records four quantities computed per residue
+from which a lipid exposure state will later be determined:
 
-Every residue carries a provenance flag recording whether its label was observed or
-inferred. Inferred labels are training data only and are excluded from evaluation.
+- **Depth**: the *z* of the side-chain centroid relative to the half-thickness.
+- **Accessibility**: two values indicating solvent accessibility of the residue for (1) the chain in
+  isolation (giving burial within a chain's own fold) and (2) the chain in the full assembly. The
+  difference between these gives burial by a neighboring protomer.
+- **Direction**: whether the side chain points outward from the barrel wall or into the lumen.
+
+Both accessibilities come from DSSP, run once per chain and once per assembly. Depth and the
+two accessibilities are recorded for every residue, since all three are defined everywhere and
+cost nothing beyond files the pipeline already produces. Direction, and the categories below,
+apply only to residues in a membrane-crossing strand: a barrel wall has no outward face at a
+periplasmic turn, and forcing a category there would invent structure that is not present.
+
+Environments are derived from these downstream. An outward-facing residue buried in
+isolation is wall-occluded: occluded by its own chain rather than by lipid or a partner,
+typically a loop lying over the rim or a crevice between strands. One accessible in
+isolation but buried in the assembly is chain-interface, whatever its depth: the oligomeric
+contact is the environment of interest, and it does not stop being one at the headgroups.
+One accessible in the assembly is lipid-facing within the membrane boundary and
+beyond-boundary past it, the latter being the region in which the aromatic girdle of Trp and
+Tyr is expected. An inward-facing residue lines the lumen when it is accessible in
+isolation, and is lumen-occluded when it is not; depth is not consulted on the inward side,
+since the lumen is aqueous on both sides of the boundary. Because the stored quantities are
+continuous, a category can be recomputed at a shifted boundary, so any compositional
+difference can be reported together with its sensitivity to that shift.
+
+As a decision procedure, with cutoff names standing in for values yet to be set in
+`config/config.yaml`:
+
+```mermaid
+flowchart TD
+    START(["residue in a membrane-crossing strand"])
+    D1{"direction"}
+    D2{"ACC_iso ≥ acc_min ?"}
+    D3{"ACC_asm ≥ acc_min ?"}
+    D4{"depth within ± half_thickness ?"}
+    D5{"ACC_iso ≥ acc_min ?"}
+    C1(["wall-occluded"])
+    C2(["chain-interface"])
+    C3(["lipid-facing"])
+    C4(["beyond-boundary"])
+    C5(["lumen"])
+    C6(["lumen-occluded"])
+
+    START --> D1
+    D1 -- outward --> D2
+    D1 -- inward --> D5
+    D2 -- no --> C1
+    D2 -- yes --> D3
+    D3 -- no --> C2
+    D3 -- yes --> D4
+    D4 -- yes --> C3
+    D4 -- no --> C4
+    D5 -- yes --> C5
+    D5 -- no --> C6
+```
+
+`ACC_iso` and `ACC_asm` are the two accessibilities, normalised to relative accessibility so
+that one cutoff applies to every residue type. `acc_min` is therefore the only accessibility
+cutoff the procedure needs: applied to the isolated chain it separates occluded from exposed,
+and applied to the assembly it separates partner-buried from lipid-facing. `half_thickness`
+comes from the OPM `REMARK` per entry; the sensitivity check sweeps an offset around it.
+
+The two axes serve different purposes. Direction is a candidate for the state architecture:
+alternation along a strand is positional, so it can be carried by the transition structure
+and exploited without the model knowing any residue's environment (cf. the dyad repeat used
+by BOCTOPUS2). Accessibility cannot be—which face of a barrel meets a neighboring protomer
+is arbitrary with respect to sequence position, and no accessibility is available at
+prediction time, where only sequence is known. Its role is diagnostic: to test whether a
+single outward-facing emission distribution is a mixture of two separable populations, and
+if so whether the compositional difference is large enough, and interface residues numerous
+enough across the dataset, to justify splitting the state. The bar for that split is to be
+fixed before the comparison is run. Proteins are not filtered on exposure.
 
 ## 3. Reduce redundancy and split
 
