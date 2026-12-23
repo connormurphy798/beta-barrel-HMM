@@ -9,9 +9,19 @@
 | 7 | 22Dec2026 | OPM PDB format | Figure out what OPM keeps from the deposited PDB files: are heteroatoms kept? | 
 | 8 | 22Dec2026 | Identifying native protein chains | The filtered set of PDBs requires manual curation to determine which protein chains are parts of the native structure and which are purely experimental (e.g. Fabs used to help in crystallizing the beta-barrels). |
 | 9 | 22Dec2026 | Exposure annotation cutoffs | Determining the environment of TM residues has been operationalized as a decision rule described in `README.md`. The precise cutoffs for those values (minimum accessibility, half-thickness offset, direction) need to be decided. |
-| 10 | 22Dec2026 | Parity in TM strands as related to direction | TM beta strands have, in theory, one degree of freedom per strand rather than one per residue. Assessing direction could be done on a per-strand basis instead. Decide whether to try this. | 
+| 10 | 22Dec2026 | Parity in TM strands as related to direction | TM beta strands have, in theory, one degree of freedom per strand rather than one per residue. Assessing direction could be done on a per-strand basis instead. Decide whether to try this. |
+| 11 | 23Dec2026 | `pomegranate` compatibility + emission tying test | It's not clear whether `pomegranate` v0.14 would install against `numpy` 2.x; try to see if it would. Even if it does, it's unclear whether it supports a single emission distribution being shared across multiple states. We can test this by building a three-state model where two states share one distribution object, then checking `model.states[i].distribution is model.states[j].distribution` before and after `bake()`, with fitting being done with `algorithm='labeled'` on data with different symbol frequencies in the two states; if emission tying is supported, the above check should read `True` after `bake()` *and* two states' distributions should be identical. | 
+| 12 | 23Dec2026 | Retroactive decisions | 9 decisions made before starting to log decisions formally have been identified. 3 of them have had `docs/adr/` documents written, with 6 yet to be done. |
 
 # Week 2
+
+## 23Dec2026 (Wed)
+- Began tracking decisions formally in `docs/adr/`
+    - Index `decisions.md`
+    - Reviewed + edited 3 retroactive decision files (0001–0003) written by Claude
+    - Identified 6 additional decisions (0004–0009) that still need documents written
+- Reopened and reaffirmed [ADR 0001](docs/adr/0001-hmm-from-scratch.md) on building the HMM from scratch
+    - Chose to use `hmmlearn` as a test oracle as described in ADR file
 
 ## 22Dec2026 (Tue)
 - Reorganized documentation to separate design content of `README.md` into several files in `docs/`: `dataset.md`, `pipeline.md`, and `references.md`

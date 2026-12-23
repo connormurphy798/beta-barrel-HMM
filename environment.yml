@@ -1,0 +1,17 @@
+# Development and Python runtime environment (ADR 0003).
+# Install: conda env create -f environment.yml && pip install -e .
+#
+# TODO: pin every dependency to major.minor (numpy=x.y) before this is used.
+# Left unpinned because the versions were not resolvable where this was written.
+name: tmbhmm
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.11
+  # runtime
+  - numpy
+  - snakemake
+  # test and lint
+  - pytest
+  - ruff
+  - hmmlearn  # test-only: reference oracle for forward/backward, Viterbi, posteriors (ADR 0001)

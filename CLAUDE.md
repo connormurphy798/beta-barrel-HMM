@@ -59,30 +59,29 @@ implement it their way without further argument.
 
 Do not propose alternatives to these.
 
-- **The HMM is implemented from scratch in numpy.** No `hmmlearn`, `pomegranate`, or
-  equivalent. Writing forward/backward, Viterbi, and posterior decoding by hand is the
-  substance of the project.
-- **Snakemake runs everything.** Every file in `results/` is reproducible by a
-  `snakemake` invocation driven by `config/config.yaml`. No analysis step is run by hand,
-  and no result is produced outside the pipeline.
-- **`environment.yml` is the development and Python environment**, pinned to
-  major.minor (`numpy=2.1`, not `numpy` or `numpy=2.1.3`): Snakemake, numpy, the test
-  and lint tools, and whatever the notebooks need. `pyproject.toml` declares the package
-  name, the `src/` layout, and the `tmbhmm` console entry point — nothing else. Install
-  is `conda env create -f environment.yml` then `pip install -e .`.
+Rationale and alternatives are in `docs/decisions.md` and the records it links. The
+rules themselves:
+
+- **The HMM is implemented from scratch in numpy** ([0001](docs/adr/0001-hmm-from-scratch.md)).
+  No `hmmlearn`, `pomegranate`, or equivalent.
+- **Snakemake runs everything** ([0002](docs/adr/0002-snakemake-workflow-engine.md)).
+  Every file in `results/` is reproducible by a `snakemake` invocation driven by
+  `config/config.yaml`. No analysis step is run by hand, and no result is produced
+  outside the pipeline.
+- **`environment.yml` is the development and Python environment**
+  ([0003](docs/adr/0003-environment-split.md)), pinned to major.minor (`numpy=x.y`, not
+  `numpy` or `numpy=x.y.z`): Snakemake, numpy, the test and lint tools, and whatever the
+  notebooks need. `pyproject.toml` declares the package name, the `src/` layout, and the
+  `tmbhmm` console entry point — nothing else. Install is
+  `conda env create -f environment.yml` then `pip install -e .`.
 - **Rules that call external binaries declare their own conda env** in
   `workflow/envs/`, referenced as `conda: "../envs/<tool>.yaml"` — paths resolve
-  relative to the `.smk` file declaring the rule, not the working directory. MMseqs2 is
-  the only current case. Rules that call the `tmbhmm` CLI declare no env and run in the
-  environment Snakemake was launched from. Do not add a per-rule env for `tmbhmm`
-  itself: an editable install inside a rule env is a workaround for an unreleased
-  package, not the idiom. Conda deployment is switched on with `--sdm conda` (older
-  spelling `--use-conda`) set in a profile rather than typed each run, with
-  `--conda-prefix` pointing at a shared cache on the cluster.
-- A consequence worth stating in `docs/report.md` as a limitation: the pipeline pins
-  MMseqs2 itself, but the Python side is pinned by the committed `environment.yml` and
-  the documented install rather than enforced by Snakemake. Releasing `tmbhmm` and
-  pinning a released version in a rule env would close that gap.
+  relative to the `.smk` file declaring the rule, not the working directory. DSSP and
+  MMseqs2 are the current cases. Rules that call the `tmbhmm` CLI declare no env and run in the
+  environment Snakemake was launched from; do not add a per-rule env for `tmbhmm` itself.
+  Conda deployment is switched on with `--sdm conda` (older spelling `--use-conda`) set
+  in a profile rather than typed each run, with `--conda-prefix` pointing at a shared
+  cache on the cluster.
 - **`pytest` for tests, `ruff` for lint and format**, both enforced in CI.
 - Analysis code lives in `src/tmbhmm/` and is importable and testable without Snakemake.
   Workflow rules call the CLI; they do not contain logic.
